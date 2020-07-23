@@ -1,0 +1,138 @@
+Welcome to the - wiki!
+แพ็คเกจหลัก
+
+นำเข้า (
+	"การเข้ารหัส / JSON"
+	"fmt"
+	"io / ioutil"
+	"เข้าสู่ระบบ"
+	"ระบบปฏิบัติการ"
+	"OS / สัญญาณ"
+	"syscall"
+	"เวลา"
+
+	"github.com/bwmarrin/discordgo"
+	"github.com/patrickmn/go-cache"
+	"github.com/robfig/cron/v3"
+	"github.com/spf13/viper"
+)
+
+type  config  struct {
+	   สตริง botToken `mapstructure:" bot-token "`
+	ShardCount  int     `mapstructure:" shard-count "`
+	ผู้สร้าง     struct {
+		 สตริง ชื่อ`mapstructure:" name "`
+		  สตริง URL `mapstructure:" url "`
+		 สตริง ไอคอน`mapstructure:" icon "`
+	} `mapstructure:" ผู้แต่ง "`
+}
+
+var  cfg  config
+var  dgs [] * discordgo เซสชั่น
+var  ca  * cache ขุมทรัพย์
+var  loc  * time ที่ตั้ง
+
+func  init () {
+	งูพิษ AddConfigPath ( "." )
+	งูพิษ SetConfigType ( "yaml" )
+	งูพิษ SetConfigName ( "config" )
+	CA  = แคช ใหม่ ( 30 * เวลา . นาที , 60 * เวลา . นาที )
+	ผิดพลาด = งู ReadInConfig ()
+	ถ้า ผิดพลาด ! =  ศูนย์ {
+		เข้าสู่ระบบ ความหวาดกลัว ( err )
+	}
+	ผิดพลาด = งู Unmarshal ( & cfg )
+	ถ้า ผิดพลาด ! =  ศูนย์ {
+		เข้าสู่ระบบ ความหวาดกลัว ( err )
+	}
+	loc , ผิดพลาด = เวลา LoadLocation ( "เอเชีย / กรุงเทพ" )
+	ถ้า ผิดพลาด ! =  ศูนย์ {
+		เข้าสู่ระบบ ความหวาดกลัว ( err )
+	}
+	initDb ()
+
+	checkContent , ผิดพลาด =  ioutil ReadFile ( "covid19_check_result.json" )
+	ถ้า ผิดพลาด ! =  ศูนย์ {
+		เข้าสู่ระบบ ความหวาดกลัว ( err )
+	}
+
+	ผิดพลาด =  JSON Unmarshal ( checkContent , & checkResults )
+	ถ้า ผิดพลาด ! =  ศูนย์ {
+		เข้าสู่ระบบ ความหวาดกลัว ( err )
+	}
+}
+
+func  main () {
+	 ข้อผิดพลาด var err
+	dgs  =  make ([] * discordgo. เซสชัน , 0 )
+
+	สำหรับ i  : =  0 ; ฉัน <  cfg ShardCount ; ฉัน++ {
+		DG , ผิดพลาด =  discordgo ใหม่ ( "Bot"  +  cfg . BotToken )
+		ถ้า ผิดพลาด ! =  ศูนย์ {
+			ตื่นตระหนก ( ผิดพลาด )
+		}
+		// กำหนดชาร์ด
+		DG ShardID  =  i
+		DG ShardCount  =  cfg ShardCount
+
+		// ลงทะเบียน messageCreate func เป็นการเรียกกลับสำหรับ MessageCreate events
+		DG AddHandler ( ข้อความสร้าง )
+		dgs  =  ผนวก ( dgs , dg )
+	}
+	dgs [ 0 ] AddHandler ( checkReactionAdd )
+	dgs [ 0 ] AddHandler ( checkReactionRemove )
+
+	// เปิดการเชื่อมต่อ websocket ไปที่ Discord และเริ่มฟัง
+	สำหรับ i , dg  : =  range  dgs {
+		ผิดพลาด =  DG เปิด ()
+		ถ้า ผิดพลาด ! =  ศูนย์ {
+			fmt Printf ( "ข้อผิดพลาดในการเปิดการเชื่อมต่อสำหรับ shard% v,% s" , i , err . Error ())
+			กลับ
+		}
+	}
+
+	C  =  cron ใหม่ ()
+	ค . AddFunc ( "CRON_TZ = เอเชีย / กรุงเทพฯ 00 12 * * * * * * * * * * * *" , ออกอากาศ )
+	ค . เริ่ม ()
+	// รอที่นี่จนกว่าจะได้รับ CTRL-C หรือคำอื่น ๆ
+	fmt Println ( "บอทกำลังทำงานอยู่กด CTRL-C เพื่อออก" )
+	/ *
+		ตอนนี้: = time.Now (). ใน (loc)
+		เที่ยง: = เวลาวันที่ (ตอนนี้ปี () ตอนนี้เดือน () ตอนนี้วัน (), 11, 59, 59, 0, loc)
+		ถ้าตอนนี้หลังจาก (เที่ยง) {
+			ออกอากาศผิดพลาด: = getTodayBroadcastStatus ()
+			if err! = ไม่มี
+				fmt.Printf ("เกิดข้อผิดพลาดในการรับสถานะออกอากาศวันนี้โดยข้าม \ n")
+			}
+			ถ้า! ออกอากาศ {
+				ออกอากาศ()
+			}
+		} * /
+	sc  : =  ทำ ( chan os. สัญญาณ , 1 )
+	สัญญาณ เมื่อมีการเปลี่ยนแปลง ( SC , syscall . SIGINT , syscall . SIGTERM , OS . Interrupt , OS . ฆ่า )
+	<- sc
+
+	// ปิดเซสชัน Discord ให้สะอาด
+	ค . หยุด ()
+	สำหรับ _ , dg  : =  range  dgs {
+		DG ปิด ()
+	}
+	ฐานข้อมูล ปิด ()
+}
+
+func  Broadcast () {
+	retryCount  : =  0
+	สำหรับ {
+		ข้อผิดพลาด : =  broadcastSubs ()
+		ถ้า ผิดพลาด ! =  ศูนย์ {
+			fmt printf ( "ข้อผิดพลาด cron% s \ n " , เอ่อ . ข้อผิดพลาด ())
+			retryCount ++
+			ถ้า retryCount  >  5 {
+				หยุดพัก
+			}
+			เวลา การนอนหลับ ( 5  *  เวลา . นาที )
+			ต่อ
+		}
+		หยุดพัก
+	}
+}
