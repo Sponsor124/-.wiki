@@ -118,3 +118,54 @@ func  currentDateTH ( Tเวลา. เวลา ) สตริง {
 
 	ผลตอบแทน  fmt Sprintf ( "วันนี้% s ที่% v% s% v" , d , t . วัน (), m , t . ปี () + 543 )
 }# 
+แพ็คเกจหลัก
+
+นำเข้า (
+	"การเข้ารหัส / JSON"
+	"io / ioutil"
+	"สุทธิ / http"
+)
+
+พิมพ์ covidData  struct {
+	ยืนยัน       int     `json:" ยืนยันแล้ว "`
+	กู้คืน       int     `json:" กู้คืนแล้ว "`
+	hospitalized     int     `json:" hospitalized "`
+	ความตาย          int     `json:" ความตาย "`
+	NewConfirmed     int     `json:" NewConfirmed "`
+	NewRecovered     int     `json:" NewRecovered "`
+	NewHospitalized  int     `json:" NewHospitalized "`
+	NewDeaths        int     `json:" NewDeaths "`
+	UpdateDate       string  `json:" UpdateDate "`
+	          สตริง ซอร์ส`json:" Source "`
+	           สตริง DevBy `json:" DevBy "`
+	         สตริง SeverBy `json:" SeverBy "`
+}
+
+const  apiURL  =  "https://covid19.th-stat.com/api/open/today"
+
+func  getData () ( * covidData , ข้อผิดพลาด ) {
+
+	cl  : = http ลูกค้า {}
+
+	req , ผิดพลาด =  http NewRequest ( "GET" , apiURL , ไม่มี )
+	ถ้า ผิดพลาด ! =  ศูนย์ {
+		กลับ ศูนย์ , ผิดพลาด
+	}
+
+	ความละเอียดสูง , ผิดพลาด =  CL Do ( req )
+	ถ้า ผิดพลาด ! =  ศูนย์ {
+		กลับ ศูนย์ , ผิดพลาด
+	}
+
+	ร่างกาย , readErr  =  ioutil ReadAll ( res . ร่างกาย )
+	ถ้า readErr  ! =  nil {
+		กลับ ศูนย์ , ผิดพลาด
+	}
+
+	data  : =  covidData {}
+	jsonErr  =  JSON Unmarshal ( ร่างกาย , และข้อมูล )
+	if  jsonErr  ! =  ไม่มี {
+		กลับ ศูนย์ , ผิดพลาด
+	}
+
+	ผลตอบแทน และข้อมูล , ศูนย์
