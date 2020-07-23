@@ -35,5 +35,5 @@ retriedList  : =  make ([] สตริง , 0 )
 	err  =  stampBroadcastDate ()
 	ถ้า ผิดพลาด ! =  ศูนย์ {
 @@ -276,3 +345,127 @@ func getShardID (สตริง channelID) int {
-	shardID  : = ( gid  >>  22 ) %  uint64 ( cfg . ShardCount )
+	shardID  : = ( gid  >>  22 ) %  uint64 ( cfg . ShardCount )`# `
 	ส่งคืน int ( shardID )
